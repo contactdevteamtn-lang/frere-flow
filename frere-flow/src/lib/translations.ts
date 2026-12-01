@@ -1108,4 +1108,8 @@ export const translations: Record<string, string> = {
   "مبلغ الشراء": "Montant de l'achat",
   "مدفوع عند الشراء": "Payé à l'achat",
   "مبلغ الدين": "Montant du crédit",
+  "عدد الديون": "Nombre de crédits",
+  الملخص: "Récapitulatif",
+  "مجموع الديون": "Total des crédits",
+  "مجموع المدفوع": "Total versé",
 };

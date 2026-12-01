@@ -151,7 +151,14 @@
 .zone-impression {
   display: none;
 }
+/* marges de page à 0 : le navigateur n’imprime ni titre, ni adresse, ni date en en-tête */
+@page {
+  margin: 0;
+}
 @media print {
+  body:not(.impression-facture) {
+    padding: 1.2cm;
+  }
   body.impression-facture * {
     visibility: hidden;
   }

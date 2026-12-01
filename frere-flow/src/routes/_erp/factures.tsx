@@ -554,6 +554,9 @@ function FactureImprimable({ facture, onDone }: { facture: Invoice; onDone: () =
   const items = state.saleItems.filter((i) => i.saleId === facture.saleId);
   useEffect(() => {
     document.body.classList.add("impression-facture");
+    // le navigateur imprime le titre de l’onglet : jamais le nom de la société
+    const titreAvant = document.title;
+    document.title = `${translate("الفاتورة")} ${facture.number}`;
     const fin = () => {
       document.body.classList.remove("impression-facture");
       onDone();
@@ -564,13 +567,13 @@ function FactureImprimable({ facture, onDone }: { facture: Invoice; onDone: () =
       clearTimeout(t);
       window.removeEventListener("afterprint", fin);
       document.body.classList.remove("impression-facture");
+      document.title = titreAvant;
     };
-  }, [onDone]);
+  }, [onDone]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="zone-impression text-sm text-black">
       <div className="mb-4 flex items-start justify-between border-b pb-3">
         <div>
-          <p className="text-lg font-bold">{translate(state.settings.companyName)}</p>
           <p>{translate(state.frigos.find((x) => x.id === vente?.frigoId)?.name ?? "")}</p>
         </div>
         <div className="text-end">
