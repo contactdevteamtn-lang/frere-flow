@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { useApp } from "@/store/store";
 import { packBalance, upsert, clientBoxBalance } from "@/services/ops";
+import { boxesInDepot, boxesOnRoad } from "@/services/markets";
 import type { PackagingType } from "@/types";
 import { Field, FormDialog, NomAutreLangue } from "@/components/app/forms";
 import { PageHeader, Status, Swatch } from "@/components/app/ui";
@@ -61,7 +62,8 @@ function Types() {
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {state.packagingTypes.map((t) => {
           const b = packBalance(state, { typeId: t.id });
-          const inStock = t.totalAvailable - b.remaining;
+          const route = boxesOnRoad(state, t.id);
+          const inStock = boxesInDepot(state, t.id);
           const cb = t.clientOwned ? clientBoxBalance(state, {}) : null;
           return (
             <div key={t.id} className="overflow-hidden rounded-xl border bg-card shadow-card">
@@ -121,6 +123,20 @@ function Types() {
                       </p>
                       <b>{num(inStock)}</b>
                     </div>
+                    {route.total > 0 && (
+                      <p className="col-span-3 text-xs text-muted-foreground">
+                        {route.enRoute > 0 && (
+                          <>
+                            <Text>{"في شاحنات الأسواق"}</Text>: <b>{num(route.enRoute)}</b>{" "}
+                          </>
+                        )}
+                        {route.perdues > 0 && (
+                          <>
+                            <Text>{"مفقودة عند إغلاق السوق"}</Text>: <b>{num(route.perdues)}</b>
+                          </>
+                        )}
+                      </p>
+                    )}
                   </div>
                 )}
                 <div className="mt-3">

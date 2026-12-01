@@ -1,6 +1,6 @@
 import { Text, translate, useLanguage } from "@/lib/i18n";
 import { useState } from "react";
-import { Wallet, CreditCard, AlertTriangle, CheckCircle2 } from "lucide-react";
+import { Wallet, CreditCard, AlertTriangle, CheckCircle2, Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useApp, useLookups, useTeamScope } from "@/store/store";
 import { effectiveCreditCode, isMarketCredit } from "@/services/ops";
@@ -10,6 +10,7 @@ import { Edit, NativeSelect } from "@/components/app/forms";
 import { Kpi, Panel, Status } from "@/components/app/ui";
 import { dateFr, dt } from "@/lib/format";
 import { PayCreditDialog } from "@/routes/_erp/credits";
+import { ClientHistorique, CreditsImprimables } from "@/components/markets/ClientHistorique";
 
 /** Dettes des clients des marchés : séparées des dettes des clients normaux (page Dettes). */
 export function MarketCredits() {
@@ -20,6 +21,12 @@ export function MarketCredits() {
   const [market, setMarket] = useState("all");
   const [st, setSt] = useState("open");
   const [pay, setPay] = useState<Credit | null>(null);
+  const [historique, setHistorique] = useState<string | null>(null);
+  const [imprimer, setImprimer] = useState<{
+    credits: Credit[];
+    titre: string;
+    details: boolean;
+  } | null>(null);
   const today = new Date().toISOString().slice(0, 10);
 
   const marketOf = (c: Credit) => {
@@ -91,15 +98,33 @@ export function MarketCredits() {
                   </option>
                 ))}
               </NativeSelect>
+              <Button
+                variant="outline"
+                disabled={!rows.length}
+                onClick={() =>
+                  setImprimer({
+                    credits: rows,
+                    titre: translate("قائمة ديون الأسواق"),
+                    details: false,
+                  })
+                }
+              >
+                <Printer className="size-4" />
+                <Text>{"طباعة القائمة"}</Text>
+              </Button>
             </>
           }
           columns={[
             {
               header: translate("العميل"),
               cell: (c) => (
-                <span className="font-medium">
+                <button
+                  type="button"
+                  className="font-medium text-primary hover:underline"
+                  onClick={() => setHistorique(c.clientId)}
+                >
                   {translate(L.client.get(c.clientId)?.name ?? "")}
-                </span>
+                </button>
               ),
               sort: (c) => L.client.get(c.clientId)?.name ?? "",
             },
@@ -142,20 +167,47 @@ export function MarketCredits() {
             { header: translate("الحالة"), cell: (c) => <Status value={c.code} /> },
             {
               header: "",
-              cell: (c) =>
-                c.remainingAmount > 0 && c.code !== "CANCELLED" ? (
-                  <Edit>
-                    <Button size="sm" onClick={() => setPay(c)}>
-                      <Wallet className="size-4" />
-                      <Text>{" سداد"}</Text>
-                    </Button>
-                  </Edit>
-                ) : null,
+              cell: (c) => (
+                <div className="flex items-center gap-1">
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    title={translate("طباعة الدين")}
+                    aria-label={translate("طباعة الدين")}
+                    onClick={() =>
+                      setImprimer({
+                        credits: [c],
+                        titre: `${translate("بطاقة دين")} — ${translate(L.client.get(c.clientId)?.name ?? "")}`,
+                        details: true,
+                      })
+                    }
+                  >
+                    <Printer className="size-4" />
+                  </Button>
+                  {c.remainingAmount > 0 && c.code !== "CANCELLED" && (
+                    <Edit>
+                      <Button size="sm" onClick={() => setPay(c)}>
+                        <Wallet className="size-4" />
+                        <Text>{" سداد"}</Text>
+                      </Button>
+                    </Edit>
+                  )}
+                </div>
+              ),
             },
           ]}
         />
       </Panel>
       {pay && <PayCreditDialog credit={pay} onClose={() => setPay(null)} />}
+      {historique && <ClientHistorique clientId={historique} onClose={() => setHistorique(null)} />}
+      {imprimer && (
+        <CreditsImprimables
+          credits={imprimer.credits}
+          titre={imprimer.titre}
+          details={imprimer.details}
+          onDone={() => setImprimer(null)}
+        />
+      )}
     </div>
   );
 }

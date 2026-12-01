@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { MapPin, Plus, Pencil, Users } from "lucide-react";
+import { History, MapPin, Plus, Pencil, Printer, Users } from "lucide-react";
 import { useApp } from "@/store/store";
 import { marketAnalytics, saveMarket, saveMarketClient } from "@/services/markets";
 import { translate, useLanguage } from "@/lib/i18n";
@@ -9,6 +9,7 @@ import { Empty } from "@/components/app/ui";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/app/DataTable";
+import { ClientHistorique, CreditsImprimables } from "@/components/markets/ClientHistorique";
 
 export function MarketConfiguration() {
   useLanguage();
@@ -28,7 +29,19 @@ export function MarketConfiguration() {
     phone: string;
     address: string;
   } | null>(null);
+  const [historique, setHistorique] = useState<string | null>(null);
+  const [imprimer, setImprimer] = useState(false);
   const clients = state.clients.filter((c) => c.marketId === selected);
+  const ids = new Set(clients.map((c) => c.id));
+  // dettes encore ouvertes des clients de ce marché (pour « imprimer toute la liste »)
+  const dettesOuvertes = state.credits
+    .filter(
+      (c) =>
+        ids.has(c.clientId) &&
+        c.remainingAmount > 0 &&
+        !["cs_paid", "cs_cancelled"].includes(c.creditStatusId),
+    )
+    .sort((a, b) => a.clientId.localeCompare(b.clientId) || a.dueDate.localeCompare(b.dueDate));
   const d = marketAnalytics(state, {
     marketId: selected,
     teamId: teamFilter === "all" ? undefined : teamFilter,
@@ -100,18 +113,31 @@ export function MarketConfiguration() {
             {translate("عملاء هذا السوق")} ·{" "}
             {translate(state.markets.find((m) => m.id === selected)?.name ?? "")}
           </h2>
-          <Edit>
+          <div className="flex flex-wrap gap-2">
             <Button
-              disabled={!selected}
-              onClick={() =>
-                setClientForm({ marketId: selected, name: "", phone: "", address: "" })
-              }
+              variant="outline"
+              disabled={!dettesOuvertes.length}
+              onClick={() => setImprimer(true)}
             >
-              <Plus className="size-4" />
-              {translate("إضافة عميل سوق")}
+              <Printer className="size-4" />
+              {translate("طباعة قائمة الديون")}
             </Button>
-          </Edit>
+            <Edit>
+              <Button
+                disabled={!selected}
+                onClick={() =>
+                  setClientForm({ marketId: selected, name: "", phone: "", address: "" })
+                }
+              >
+                <Plus className="size-4" />
+                {translate("إضافة عميل سوق")}
+              </Button>
+            </Edit>
+          </div>
         </div>
+        <p className="text-xs text-muted-foreground">
+          {translate("اضغط على اسم العميل لعرض سجل مشترياته وديونه")}
+        </p>
         <DataTable
           key={selected}
           rows={clients}
@@ -119,7 +145,16 @@ export function MarketConfiguration() {
           columns={[
             {
               header: translate("العميل"),
-              cell: (c) => <span className="font-medium">{translate(c.name)}</span>,
+              cell: (c) => (
+                <button
+                  type="button"
+                  className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
+                  onClick={() => setHistorique(c.id)}
+                >
+                  <History className="size-4" />
+                  {translate(c.name)}
+                </button>
+              ),
               sort: (c) => c.name,
             },
             { header: translate("الهاتف"), cell: (c) => <span dir="ltr">{c.phone || "—"}</span> },
@@ -162,6 +197,14 @@ export function MarketConfiguration() {
           ]}
         />
       </section>
+      {historique && <ClientHistorique clientId={historique} onClose={() => setHistorique(null)} />}
+      {imprimer && (
+        <CreditsImprimables
+          credits={dettesOuvertes}
+          titre={`${translate("قائمة الديون")} — ${translate(state.markets.find((m) => m.id === selected)?.name ?? "")}`}
+          onDone={() => setImprimer(false)}
+        />
+      )}
       {marketForm && (
         <FormDialog
           open

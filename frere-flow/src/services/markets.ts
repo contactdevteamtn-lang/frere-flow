@@ -1,7 +1,14 @@
 // Market trips: goods leave the fridges on departure, are sold on the market,
 // and unsold goods/boxes come back at closing. Pure (state, input) => state.
 import type { AppState, ID, MarketTrip, PaymentMethod } from "@/types";
-import { BusinessError, createSale, isClientBoxType, nextId, stockOf } from "@/services/ops";
+import {
+  BusinessError,
+  createSale,
+  isClientBoxType,
+  nextId,
+  packBalance,
+  stockOf,
+} from "@/services/ops";
 
 const round = (n: number) => Math.round(n * 1000) / 1000;
 
@@ -48,6 +55,53 @@ export function tripBoxBalance(s: AppState, trip: MarketTrip) {
   }
   for (const r of map.values()) r.remaining = r.loaded - r.given;
   return map;
+}
+
+/**
+ * Caisses d'un type sorties du dépôt avec les camions :
+ *  - journée ouverte : celles encore dans le camion (chargées − données aux clients) ;
+ *  - journée fermée : seulement celles qui manquaient au retour (perdues).
+ * À la clôture, les caisses rapportées reviennent donc au stock du dépôt.
+ */
+export function boxesOnRoad(s: AppState, typeId: ID) {
+  let enRoute = 0;
+  let perdues = 0;
+  for (const trip of s.marketTrips) {
+    if (!trip.boxes.some((b) => b.typeId === typeId)) continue;
+    const reste = tripBoxBalance(s, trip).get(typeId)?.remaining ?? 0;
+    if (trip.status === "OPEN") enRoute += Math.max(reste, 0);
+    else {
+      const rendu = trip.closing?.boxesReturned.find((b) => b.typeId === typeId)?.quantity ?? reste;
+      perdues += Math.max(reste - rendu, 0);
+    }
+  }
+  return { enRoute, perdues, total: enRoute + perdues };
+}
+
+/** Caisses (à nous) disponibles au dépôt : total − chez les clients − sur la route / perdues */
+export function boxesInDepot(s: AppState, typeId: ID) {
+  const t = s.packagingTypes.find((x) => x.id === typeId);
+  if (!t) return 0;
+  return t.totalAvailable - packBalance(s, { typeId }).remaining - boxesOnRoad(s, typeId).total;
+}
+
+/** Historique d'un client : achats, dettes (avec leurs paiements) et totaux */
+export function clientHistory(s: AppState, clientId: ID) {
+  const sales = s.sales
+    .filter((x) => x.clientId === clientId)
+    .sort((a, b) => b.saleDate.localeCompare(a.saleDate));
+  const credits = s.credits
+    .filter((c) => c.clientId === clientId)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const valides = sales.filter((x) => x.saleStatusId !== "ss_cancelled");
+  const ouverts = credits.filter((c) => !["cs_paid", "cs_cancelled"].includes(c.creditStatusId));
+  return {
+    sales,
+    credits,
+    achats: round(valides.reduce((a, x) => a + x.totalAmount, 0)),
+    paye: round(valides.reduce((a, x) => a + x.paidAmount, 0)),
+    dette: round(ouverts.reduce((a, c) => a + c.remainingAmount, 0)),
+  };
 }
 
 export function tripTotals(s: AppState, trip: MarketTrip) {
@@ -272,6 +326,15 @@ export function createMarketTrip(
   const boxes = inp.boxes.filter(
     (b) => b.typeId && b.quantity > 0 && !isClientBoxType(s, b.typeId),
   );
+  const boxesNeed = new Map<ID, number>();
+  for (const b of boxes) boxesNeed.set(b.typeId, (boxesNeed.get(b.typeId) ?? 0) + b.quantity);
+  for (const [typeId, q] of boxesNeed) {
+    const av = boxesInDepot(s, typeId);
+    if (av < q) {
+      const t = s.packagingTypes.find((x) => x.id === typeId);
+      throw new BusinessError(`صناديق غير كافية في المستودع: ${t?.name} (${av} متوفرة)`);
+    }
+  }
   s.marketTrips.unshift({
     id,
     number,
@@ -396,7 +459,8 @@ export function closeMarketTrip(
   const returns: { productId: ID; frigoId: ID; quantity: number }[] = [];
   let goodsGap = 0;
   for (const [pid, b] of bal) {
-    const q = Math.max(inp.returns.find((r) => r.productId === pid)?.quantity ?? 0, 0);
+    // non saisi = tout le reste du camion revient au frigo d'origine
+    const q = Math.max(inp.returns.find((r) => r.productId === pid)?.quantity ?? b.remaining, 0);
     if (q > b.remaining) {
       const p = s.products.find((x) => x.id === pid);
       throw new BusinessError(`الكمية المرتجعة أكبر من المتبقي للمنتج ${p?.name}`);
@@ -416,7 +480,10 @@ export function closeMarketTrip(
   let boxesGap = 0;
   const boxesReturned: { typeId: ID; quantity: number }[] = [];
   for (const [tid, b] of boxBal) {
-    const q = Math.max(inp.boxesReturned.find((r) => r.typeId === tid)?.quantity ?? 0, 0);
+    const q = Math.max(
+      inp.boxesReturned.find((r) => r.typeId === tid)?.quantity ?? Math.max(b.remaining, 0),
+      0,
+    );
     boxesGap += q - b.remaining;
     boxesReturned.push({ typeId: tid, quantity: q });
   }

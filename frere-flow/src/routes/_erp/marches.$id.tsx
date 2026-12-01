@@ -554,8 +554,13 @@ function ClosingForm({ trip }: { trip: MarketTrip }) {
   const bal = tripProductBalance(state, trip);
   const boxBal = tripBoxBalance(state, trip);
   const totals = tripTotals(state, trip);
-  const [returns, setReturns] = useState<Record<string, number>>({});
-  const [boxes, setBoxes] = useState<Record<string, number>>({});
+  // pré-rempli avec ce qui reste dans le camion : tout revient au stock existant (à corriger si perte)
+  const [returns, setReturns] = useState<Record<string, number>>(() =>
+    Object.fromEntries([...bal].map(([pid, b]) => [pid, Math.max(b.remaining, 0)])),
+  );
+  const [boxes, setBoxes] = useState<Record<string, number>>(() =>
+    Object.fromEntries([...boxBal].map(([tid, b]) => [tid, Math.max(b.remaining, 0)])),
+  );
   const [cash, setCash] = useState(0);
   const [cheques, setCheques] = useState(0);
   const [notes, setNotes] = useState("");
@@ -714,7 +719,9 @@ function ClosingForm({ trip }: { trip: MarketTrip }) {
         open={confirm}
         onOpenChange={setConfirm}
         title={translate("إغلاق يوم السوق؟")}
-        description={translate("ستُعاد البضاعة غير المباعة إلى غرف التبريد وتُجمّد بيانات هذا اليوم.")}
+        description={translate(
+          "ستُعاد البضاعة غير المباعة إلى مخزون غرف التبريد والصناديق إلى المستودع وتُجمّد بيانات هذا اليوم.",
+        )}
         label={translate("إغلاق")}
         onConfirm={submit}
       />

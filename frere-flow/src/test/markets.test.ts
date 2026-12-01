@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 import { buildSeed } from "@/mock/seed";
 import { addCreditPayment, stockOf } from "@/services/ops";
 import {
+  boxesInDepot,
+  boxesOnRoad,
+  clientHistory,
   closeMarketTrip,
   createMarketSale,
   createMarketTrip,
@@ -332,5 +335,93 @@ describe("market trips", () => {
         D,
       ),
     ).toThrow();
+  });
+});
+
+describe("clôture : retour au stock existant et des caisses au dépôt", () => {
+  it("sans saisie, tout le reste du camion revient au frigo d'origine (même ligne de stock)", () => {
+    const { s, p, before } = setup();
+    const n = closeMarketTrip(
+      s,
+      {
+        tripId: "trip_t",
+        returns: [],
+        boxesReturned: [],
+        cashCounted: 0,
+        chequesCounted: 0,
+        notes: "",
+      },
+      "u",
+      D,
+    );
+    expect(stockOf(n, p.id, "frg_1")).toBe(before);
+    const c = n.marketTrips[0]!.closing!;
+    expect(c.goodsGap).toBe(0);
+    expect(c.boxesGap).toBe(0);
+  });
+  it("les caisses quittent le dépôt au départ et y reviennent à la clôture (sauf manquantes)", () => {
+    const { s } = setup();
+    const typeId = s.packagingTypes[0]!.id;
+    const fresh = buildSeed();
+    const depart = boxesInDepot(fresh, typeId);
+    expect(boxesInDepot(s, typeId)).toBe(depart - 10);
+    expect(boxesOnRoad(s, typeId).enRoute).toBe(10);
+    const n = closeMarketTrip(
+      s,
+      {
+        tripId: "trip_t",
+        returns: [],
+        boxesReturned: [{ typeId, quantity: 8 }],
+        cashCounted: 0,
+        chequesCounted: 0,
+        notes: "",
+      },
+      "u",
+      D,
+    );
+    expect(boxesOnRoad(n, typeId)).toEqual({ enRoute: 0, perdues: 2, total: 2 });
+    expect(boxesInDepot(n, typeId)).toBe(depart - 2);
+  });
+  it("refuse de charger plus de caisses qu'il n'y en a au dépôt", () => {
+    const { s, p } = setup();
+    const typeId = s.packagingTypes[0]!.id;
+    expect(() =>
+      createMarketTrip(
+        s,
+        {
+          marketId: "mkt_sousse",
+          teamId: s.teams[0]!.id,
+          loads: [{ productId: p.id, frigoId: "frg_1", quantity: 1 }],
+          boxes: [{ typeId, quantity: boxesInDepot(s, typeId) + 1 }],
+          notes: "",
+        },
+        "u",
+        D,
+      ),
+    ).toThrow();
+  });
+  it("historique du client : achats, payé et dette", () => {
+    const { s, p } = setup();
+    const clientId = s.clients[0]!.id;
+    const avant = clientHistory(s, clientId);
+    const n = createMarketSale(
+      s,
+      {
+        tripId: "trip_t",
+        clientId,
+        items: [{ productId: p.id, quantity: 10, unitPrice: 3 }],
+        boxes: [],
+        paid: 10,
+        method: "ESPECES",
+        notes: "",
+      },
+      "u",
+      D,
+    );
+    const h = clientHistory(n, clientId);
+    expect(h.sales.length).toBe(avant.sales.length + 1);
+    expect(h.achats).toBeCloseTo(avant.achats + 30);
+    expect(h.paye).toBeCloseTo(avant.paye + 10);
+    expect(h.dette).toBeCloseTo(avant.dette + 20);
   });
 });
