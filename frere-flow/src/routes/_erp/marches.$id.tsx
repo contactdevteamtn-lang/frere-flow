@@ -554,15 +554,28 @@ function ClosingForm({ trip }: { trip: MarketTrip }) {
   const bal = tripProductBalance(state, trip);
   const boxBal = tripBoxBalance(state, trip);
   const totals = tripTotals(state, trip);
-  // pré-rempli avec ce qui reste dans le camion : tout revient au stock existant (à corriger si perte)
-  const [returns, setReturns] = useState<Record<string, number>>(() =>
-    Object.fromEntries([...bal].map(([pid, b]) => [pid, Math.max(b.remaining, 0)])),
-  );
-  const [boxes, setBoxes] = useState<Record<string, number>>(() =>
-    Object.fromEntries([...boxBal].map(([tid, b]) => [tid, Math.max(b.remaining, 0)])),
-  );
-  const [cash, setCash] = useState(0);
-  const [cheques, setCheques] = useState(0);
+  // Tout est calculé automatiquement : ce qui reste dans le camion revient au stock existant,
+  // les caisses au dépôt, et la caisse attendue est celle des paiements enregistrés.
+  // « Signaler un manque » permet seulement de corriger en cas de perte.
+  const auto = {
+    returns: Object.fromEntries([...bal].map(([pid, b]) => [pid, Math.max(b.remaining, 0)])),
+    boxes: Object.fromEntries([...boxBal].map(([tid, b]) => [tid, Math.max(b.remaining, 0)])),
+  };
+  const [ajuster, setAjuster] = useState(false);
+  const [saisieReturns, setReturns] = useState<Record<string, number>>(auto.returns);
+  const [saisieBoxes, setBoxes] = useState<Record<string, number>>(auto.boxes);
+  const [saisieCash, setCash] = useState(totals.cash);
+  const [saisieCheques, setCheques] = useState(totals.cheques);
+  const returns = ajuster ? saisieReturns : auto.returns;
+  const boxes = ajuster ? saisieBoxes : auto.boxes;
+  const cash = ajuster ? saisieCash : totals.cash;
+  const cheques = ajuster ? saisieCheques : totals.cheques;
+  const frigoDe = (pid: string) =>
+    translate(
+      state.frigos.find((x) => x.id === trip.loads.find((l) => l.productId === pid)?.frigoId)
+        ?.name ?? "",
+    );
+  const totalRetour = Object.values(returns).reduce((a, q) => a + q, 0);
   const [notes, setNotes] = useState("");
   const [confirm, setConfirm] = useState(false);
 
@@ -590,6 +603,29 @@ function ClosingForm({ trip }: { trip: MarketTrip }) {
 
   return (
     <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-mint p-3 text-sm">
+        <p>
+          <Text>{"عند الإغلاق يعود تلقائياً إلى المخزون الحالي"}</Text>:{" "}
+          <b>{num(totalRetour, 1)} kg</b> · <Text>{"الصناديق"}</Text>{" "}
+          <b>{num(Object.values(boxes).reduce((a, q) => a + q, 0))}</b> ·{" "}
+          <Text>{"الصندوق المتوقع"}</Text> <b>{dt(totals.cash + totals.cheques)}</b>
+        </p>
+        <Button
+          type="button"
+          size="sm"
+          variant={ajuster ? "secondary" : "outline"}
+          onClick={() => {
+            setReturns(auto.returns);
+            setBoxes(auto.boxes);
+            setCash(totals.cash);
+            setCheques(totals.cheques);
+            setAjuster(!ajuster);
+          }}
+        >
+          <AlertTriangle className="size-4" />
+          <Text>{ajuster ? "إلغاء التعديل (حساب تلقائي)" : "تسجيل نقص أو تلف"}</Text>
+        </Button>
+      </div>
       <div className="grid gap-5 lg:grid-cols-2">
         <div className="space-y-2">
           <p className="text-xs font-medium text-muted-foreground">
@@ -597,9 +633,12 @@ function ClosingForm({ trip }: { trip: MarketTrip }) {
           </p>
           {[...bal.entries()].map(([pid, b]) => (
             <div key={pid} className="flex items-center gap-2 rounded-lg bg-muted/50 p-2 text-sm">
-              <span className="flex-1 font-medium">{translate(L(state, pid))}</span>
+              <span className="flex-1 font-medium">
+                {translate(L(state, pid))}{" "}
+                <span className="text-xs font-normal text-muted-foreground">→ {frigoDe(pid)}</span>
+              </span>
               <span className="text-xs text-muted-foreground">
-                <Text>{"متوقع"}</Text> {num(b.remaining, 1)}
+                <Text>{"المتبقي في الشاحنة"}</Text> {num(b.remaining, 1)}
               </span>
               <Input
                 type="number"
@@ -609,6 +648,7 @@ function ClosingForm({ trip }: { trip: MarketTrip }) {
                 inputMode="decimal"
                 placeholder={translate("مثال: 5")}
                 className="w-24"
+                disabled={!ajuster}
                 value={returns[pid] ?? ""}
                 onChange={(e) => setReturns({ ...returns, [pid]: Number(e.target.value) })}
               />
@@ -634,7 +674,7 @@ function ClosingForm({ trip }: { trip: MarketTrip }) {
                 {translate(state.packagingTypes.find((t) => t.id === tid)?.name ?? "")}
               </span>
               <span className="text-xs text-muted-foreground">
-                <Text>{"متوقع"}</Text> {num(b.remaining)}
+                <Text>{"المتبقي في الشاحنة"}</Text> {num(b.remaining)}
               </span>
               <Input
                 type="number"
@@ -643,6 +683,7 @@ function ClosingForm({ trip }: { trip: MarketTrip }) {
                 inputMode="numeric"
                 placeholder={translate("مثال: 3")}
                 className="w-24"
+                disabled={!ajuster}
                 value={boxes[tid] ?? ""}
                 onChange={(e) => setBoxes({ ...boxes, [tid]: Number(e.target.value) })}
               />
@@ -660,6 +701,7 @@ function ClosingForm({ trip }: { trip: MarketTrip }) {
             min={0}
             inputMode="decimal"
             placeholder={translate("مثال: 350.000")}
+            disabled={!ajuster}
             value={cash || ""}
             onChange={(e) => setCash(Number(e.target.value))}
           />
@@ -673,6 +715,7 @@ function ClosingForm({ trip }: { trip: MarketTrip }) {
             min={0}
             inputMode="decimal"
             placeholder={translate("مثال: 0")}
+            disabled={!ajuster}
             value={cheques || ""}
             onChange={(e) => setCheques(Number(e.target.value))}
           />

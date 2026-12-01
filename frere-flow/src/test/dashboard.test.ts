@@ -47,4 +47,16 @@ describe("dashboard data", () => {
     expect(data.monthSales).toBe(125);
     expect(data.sales).toHaveLength(1);
   });
+
+  it("détaille les montants : jour, mois, année, caisse et dettes", () => {
+    const state = buildSeed();
+    const data = buildDashboardData(state, "all", () => true, TODAY);
+    const m = data.montants;
+    // dettes clients + marchés = total des dettes ouvertes
+    expect(m.dettesClients + m.dettesMarches).toBeCloseTo(data.creditTotal, 2);
+    expect(m.retard).toBeLessThanOrEqual(data.creditTotal + 0.001);
+    expect(m.ventesJour).toBeLessThanOrEqual(data.monthSales + 0.001);
+    expect(data.monthSales).toBeLessThanOrEqual(m.ventesAnnee + 0.001);
+    expect(m.especesMois + m.chequesMois).toBeLessThanOrEqual(data.monthPaid + 0.001);
+  });
 });

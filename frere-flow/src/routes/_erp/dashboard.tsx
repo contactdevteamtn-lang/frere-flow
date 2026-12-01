@@ -89,6 +89,7 @@ function Dashboard() {
         })),
     [etat, language], // eslint-disable-line react-hooks/exhaustive-deps
   );
+  const m = d.montants;
   const montant = (v: unknown) => dt(Number(v));
   const kg = (v: unknown) => `${num(Number(v))} kg`;
   const court = (v: number) => (Math.abs(v) >= 1000 ? `${num(v / 1000, 1)}k` : num(v));
@@ -124,12 +125,14 @@ function Dashboard() {
         <Kpi
           label={translate("مبيعات الشهر")}
           value={dt(d.monthSales)}
+          hint={`${translate("اليوم")} : ${dt(m.ventesJour)}`}
           icon={ShoppingCart}
           tone="leaf"
         />
         <Kpi
           label={translate("المدفوعات المستلمة هذا الشهر")}
           value={dt(d.monthPaid)}
+          hint={`${translate("اليوم")} : ${dt(m.encaisseJour)}`}
           icon={Wallet}
         />
         <Kpi
@@ -141,9 +144,35 @@ function Dashboard() {
         <Kpi
           label={translate("إجمالي الديون")}
           value={dt(d.creditTotal)}
+          hint={`${d.openCredits.length} ${translate("ديون مفتوحة")}`}
           icon={CreditCard}
           tone="destructive"
         />
+      </div>
+
+      {/* tous les montants, calculés automatiquement */}
+      <div className="grid gap-4 md:grid-cols-3">
+        <Panel title={translate("المبيعات")}>
+          <Ligne label="مبيعات اليوم" v={m.ventesJour} />
+          <Ligne label="مبيعات الشهر" v={d.monthSales} />
+          <Ligne label="مبيعات السنة" v={m.ventesAnnee} />
+          <Ligne label="ديون جديدة هذا الشهر" v={m.creditsMois} tone="warning" />
+        </Panel>
+        <Panel title={translate("المقبوض والصندوق")}>
+          <Ligne label="المقبوض اليوم" v={m.encaisseJour} />
+          <Ligne label="نقداً هذا الشهر" v={m.especesMois} />
+          <Ligne label="شيكات هذا الشهر" v={m.chequesMois} />
+          <Ligne label="المقبوض هذه السنة" v={m.encaisseAnnee} />
+          <Ligne label="مداخيل الصندوق هذا الشهر" v={m.entreesCaisseMois} tone="leaf" />
+          <Ligne label="مصاريف الصندوق هذا الشهر" v={m.sortiesCaisseMois} tone="destructive" />
+          <Ligne label="رصيد الصندوق المالي" v={d.cashBal} fort />
+        </Panel>
+        <Panel title={translate("الديون")}>
+          <Ligne label="ديون العملاء" v={m.dettesClients} />
+          <Ligne label="ديون الأسواق" v={m.dettesMarches} />
+          <Ligne label="ديون متأخرة" v={m.retard} tone="destructive" />
+          <Ligne label="إجمالي الديون" v={d.creditTotal} fort tone="destructive" />
+        </Panel>
       </div>
 
       {/* graphiques */}
@@ -281,6 +310,45 @@ function Dashboard() {
           </div>
         </Panel>
       </div>
+    </div>
+  );
+}
+
+/** Une ligne « libellé … montant » lisible */
+function Ligne({
+  label,
+  v,
+  fort = false,
+  tone,
+}: {
+  label: string;
+  v: number;
+  fort?: boolean;
+  tone?: "leaf" | "warning" | "destructive";
+}) {
+  useLanguage();
+  const couleur =
+    tone === "destructive"
+      ? "text-destructive"
+      : tone === "warning"
+        ? "text-warning-foreground"
+        : tone === "leaf"
+          ? "text-primary"
+          : "";
+  return (
+    <div
+      className={
+        fort
+          ? "mt-1 flex items-baseline justify-between gap-3 rounded-lg bg-muted/60 px-2 py-2"
+          : "flex items-baseline justify-between gap-3 border-b px-2 py-2 last:border-0"
+      }
+    >
+      <span className={fort ? "text-sm font-semibold" : "text-sm text-muted-foreground"}>
+        {translate(label)}
+      </span>
+      <span className={`tabular-nums ${fort ? "text-lg font-bold" : "font-semibold"} ${couleur}`}>
+        {dt(v)}
+      </span>
     </div>
   );
 }

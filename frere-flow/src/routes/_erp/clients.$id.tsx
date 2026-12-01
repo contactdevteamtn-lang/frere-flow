@@ -1,6 +1,10 @@
 import { Text, translate, useLanguage } from "@/lib/i18n";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, Mail, MapPin, Phone, FileText, AlertTriangle } from "lucide-react";
+import { ArrowLeft, Mail, MapPin, Phone, FileText, AlertTriangle, Printer } from "lucide-react";
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { CreditsImprimables } from "@/components/markets/ClientHistorique";
+import type { Credit } from "@/types";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useApp, useLookups } from "@/store/store";
 import { effectiveCreditCode, packBalance, clientBoxBalance } from "@/services/ops";
@@ -28,6 +32,7 @@ function ClientPage() {
   const { id } = Route.useParams();
   const { state } = useApp();
   const L = useLookups();
+  const [imprimer, setImprimer] = useState<{ credits: Credit[]; titre: string } | null>(null);
   const c = state.clients.find((x) => x.id === id);
   if (!c) return <Empty text={translate("العميل غير موجود")} />;
   const today = new Date().toISOString();
@@ -181,7 +186,23 @@ function ClientPage() {
               ]}
             />
           </TabsContent>
-          <TabsContent value="credits" className="pt-4">
+          <TabsContent value="credits" className="space-y-3 pt-4">
+            <div className="flex justify-end">
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={!credits.length}
+                onClick={() =>
+                  setImprimer({
+                    credits,
+                    titre: `${translate("كشف ديون العميل")} — ${translate(c.name ?? "")}`,
+                  })
+                }
+              >
+                <Printer className="size-4" />
+                {translate("طباعة كل الديون")}
+              </Button>
+            </div>
             <DataTable
               rows={credits}
               columns={[
@@ -197,6 +218,25 @@ function ClientPage() {
                 {
                   header: translate("الحالة"),
                   cell: (x) => <Status value={effectiveCreditCode(state, x, today)} />,
+                },
+                {
+                  header: "",
+                  cell: (x) => (
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      title={translate("طباعة الدين")}
+                      aria-label={translate("طباعة الدين")}
+                      onClick={() =>
+                        setImprimer({
+                          credits: [x],
+                          titre: `${translate("بطاقة دين")} — ${translate(c.name ?? "")}`,
+                        })
+                      }
+                    >
+                      <Printer className="size-4" />
+                    </Button>
+                  ),
                 },
               ]}
             />
@@ -288,6 +328,14 @@ function ClientPage() {
           </TabsContent>
         </Tabs>
       </Panel>
+      {imprimer && (
+        <CreditsImprimables
+          credits={imprimer.credits}
+          titre={imprimer.titre}
+          details
+          onDone={() => setImprimer(null)}
+        />
+      )}
     </div>
   );
 }

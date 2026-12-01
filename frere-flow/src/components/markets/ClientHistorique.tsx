@@ -77,7 +77,7 @@ export function ClientHistorique({ clientId, onClose }: { clientId: ID; onClose:
               }
             >
               <Printer className="size-4" />
-              <Text>{"طباعة كشف الديون"}</Text>
+              <Text>{"طباعة كل الديون"}</Text>
             </Button>
           </div>
           <TabsContent value="achats" className="pt-3">
@@ -257,6 +257,17 @@ export function CreditsImprimables({
                   .filter((p) => p.creditId === c.id)
                   .sort((a, b) => a.paymentDate.localeCompare(b.paymentDate))
               : [];
+            // historique du crédit : produits achetés lors de la vente
+            const achats =
+              details && c.saleId
+                ? state.saleItems
+                    .filter((i) => i.saleId === c.saleId)
+                    .map(
+                      (i) =>
+                        `${translate(L.product.get(i.productId)?.name ?? "")} ${i.quantity} kg × ${dt(i.unitPrice)} = ${dt(i.total)}`,
+                    )
+                    .join(" · ")
+                : "";
             return [
               <tr key={c.id} className="border-b">
                 <td className="p-1">{translate(L.client.get(c.clientId)?.name ?? "")}</td>
@@ -270,6 +281,16 @@ export function CreditsImprimables({
                 <td className="p-1 text-end font-bold">{dt(c.remainingAmount)}</td>
                 <td className="p-1">{dateFr(c.dueDate)}</td>
               </tr>,
+              ...(achats
+                ? [
+                    <tr key={c.id + "_achats"} className="text-xs">
+                      <td className="p-1" />
+                      <td className="p-1" colSpan={7}>
+                        {translate("المشتريات")} : {achats}
+                      </td>
+                    </tr>,
+                  ]
+                : []),
               ...paiements.map((p) => (
                 <tr key={p.id} className="text-xs">
                   <td className="p-1" />

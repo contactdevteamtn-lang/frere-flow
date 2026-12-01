@@ -77,7 +77,7 @@ export function Kpi({
           <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
             {translate(label)}
           </p>
-          <p className="mt-2 truncate font-display text-xl font-semibold text-foreground md:text-2xl">
+          <p className="mt-2 break-words font-display text-lg font-semibold tabular-nums text-foreground md:text-xl">
             {value}
           </p>
           {hint && <p className="mt-1 text-xs text-muted-foreground">{translate(hint)}</p>}

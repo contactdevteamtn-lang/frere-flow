@@ -1,6 +1,6 @@
 import type { AppState, ID } from "@/types";
 import { translate } from "@/lib/i18n";
-import { effectiveCreditCode, packBalance, stockOf } from "./ops";
+import { effectiveCreditCode, isMarketCredit, packBalance, stockOf } from "./ops";
 
 export type DashboardTeamScope = (teamId: ID) => boolean;
 
@@ -154,7 +154,56 @@ export function buildDashboardData(
     .filter((item) => item.total >= seuilCredit)
     .sort((a, b) => b.total - a.total);
 
+  // montants détaillés (tous calculés à partir des opérations enregistrées)
+  const day = today.slice(0, 10);
+  const year = today.slice(0, 4);
+  const r3 = (n: number) => Math.round(n * 1000) / 1000;
+  const somme = <T>(rows: T[], f: (x: T) => number) => r3(rows.reduce((a, x) => a + f(x), 0));
+  const recuDu = (prefix: string) => received.filter((p) => p.paymentDate.startsWith(prefix));
+  const montants = {
+    ventesJour: somme(
+      sales.filter((x) => x.saleDate.startsWith(day)),
+      (x) => x.totalAmount,
+    ),
+    encaisseJour: somme(recuDu(day), (p) => p.amount),
+    ventesAnnee: somme(
+      sales.filter((x) => x.saleDate.startsWith(year)),
+      (x) => x.totalAmount,
+    ),
+    encaisseAnnee: somme(recuDu(year), (p) => p.amount),
+    especesMois: somme(
+      recuDu(month).filter((p) => p.paymentMethod === "ESPECES"),
+      (p) => p.amount,
+    ),
+    chequesMois: somme(
+      recuDu(month).filter((p) => p.paymentMethod === "CHEQUE"),
+      (p) => p.amount,
+    ),
+    creditsMois: somme(
+      credits.filter((c) => c.createdAt.startsWith(month)),
+      (c) => c.totalAmount,
+    ),
+    entreesCaisseMois: somme(
+      cash.filter((e) => e.type === "ENCAISSEMENT" && e.date.startsWith(month)),
+      (e) => e.amount,
+    ),
+    sortiesCaisseMois: somme(
+      cash.filter((e) => e.type === "DECAISSEMENT" && e.date.startsWith(month)),
+      (e) => e.amount,
+    ),
+    retard: somme(overdue, (c) => c.remainingAmount),
+    dettesMarches: somme(
+      openCredits.filter((c) => isMarketCredit(state, c)),
+      (c) => c.remainingAmount,
+    ),
+    dettesClients: somme(
+      openCredits.filter((c) => !isMarketCredit(state, c)),
+      (c) => c.remainingAmount,
+    ),
+  };
+
   return {
+    montants,
     sales,
     openCredits,
     overdue,
