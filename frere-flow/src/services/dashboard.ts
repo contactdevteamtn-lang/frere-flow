@@ -161,6 +161,8 @@ export function buildDashboardData(
   const somme = <T>(rows: T[], f: (x: T) => number) => r3(rows.reduce((a, x) => a + f(x), 0));
   const recuDu = (prefix: string) => received.filter((p) => p.paymentDate.startsWith(prefix));
   const montants = {
+    nbVentesMois: sales.filter((x) => x.saleDate.startsWith(month)).length,
+    nbClients: state.clients.filter((c) => c.active).length,
     ventesJour: somme(
       sales.filter((x) => x.saleDate.startsWith(day)),
       (x) => x.totalAmount,

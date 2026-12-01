@@ -920,6 +920,43 @@ function BilanJour({ trip }: { trip: MarketTrip }) {
             `${num(b.vendu, 1)} kg`,
             "الكمية التي خرجت من الشاحنة إلى العملاء",
           )}
+          <p className="mb-2 mt-4 text-sm font-semibold">
+            {translate(trip.closing ? "ما عاد إلى المخزون" : "ما بقي في الشاحنة")}
+          </p>
+          {b.produits.map((x) => (
+            <div key={x.productId} className="flex justify-between border-b py-1.5 text-sm">
+              <span>{translate(state.products.find((p) => p.id === x.productId)?.name ?? "")}</span>
+              <span>
+                <b>{num(x.retourne ?? x.reste, 1)} kg</b>{" "}
+                <span className="text-xs text-muted-foreground">
+                  / {translate("محمّل")} {num(x.charge, 1)} · {translate("مباع")} {num(x.vendu, 1)}
+                </span>
+              </span>
+            </div>
+          ))}
+          {b.caisses.length > 0 && (
+            <>
+              <p className="mb-2 mt-4 text-sm font-semibold">{translate("الصناديق")}</p>
+              {b.caisses.map((x) => (
+                <div key={x.typeId} className="border-b py-1.5 text-sm">
+                  <p className="font-medium">
+                    {translate(state.packagingTypes.find((t) => t.id === x.typeId)?.name ?? "")}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {translate("محمّل")} {num(x.charge)} · {translate("لدى العملاء")} {num(x.donne)}{" "}
+                    · {translate(x.rendu === null ? "في الشاحنة" : "عادت إلى المستودع")}{" "}
+                    <b className="text-foreground">{num(x.rendu ?? x.reste)}</b>
+                    {x.manquant > 0 && (
+                      <span className="text-destructive">
+                        {" "}
+                        · {translate("مفقودة")} {num(x.manquant)}
+                      </span>
+                    )}
+                  </p>
+                </div>
+              ))}
+            </>
+          )}
         </div>
         <div className="text-sm">
           <p className="mb-2 font-semibold">{translate("المال")}</p>

@@ -16,7 +16,16 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { AlertTriangle, CreditCard, Landmark, ShoppingCart, Wallet } from "lucide-react";
+import {
+  AlertTriangle,
+  CreditCard,
+  FileWarning,
+  Package,
+  Receipt,
+  ShoppingCart,
+  Users,
+  Wallet,
+} from "lucide-react";
 import { useApp, useLookups, useTeamScope } from "@/store/store";
 import { buildDashboardData } from "@/services/dashboard";
 import { stockOf } from "@/services/ops";
@@ -120,59 +129,45 @@ function Dashboard() {
         actions={<FiltreFrigo value={frigo} onChange={setFrigo} />}
       />
 
-      {/* chiffres essentiels en haut : ventes, paiements, solde de la caisse, crédits */}
+      {/* chiffres essentiels, en boîtes simples */}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Kpi
           label={translate("مبيعات الشهر")}
           value={dt(d.monthSales)}
-          hint={`${translate("اليوم")} : ${dt(m.ventesJour)}`}
           icon={ShoppingCart}
           tone="leaf"
         />
         <Kpi
-          label={translate("المدفوعات المستلمة هذا الشهر")}
-          value={dt(d.monthPaid)}
-          hint={`${translate("اليوم")} : ${dt(m.encaisseJour)}`}
-          icon={Wallet}
+          label={translate("عدد المبيعات هذا الشهر")}
+          value={num(m.nbVentesMois)}
+          icon={Receipt}
         />
         <Kpi
-          label={translate("رصيد الصندوق المالي")}
-          value={dt(d.cashBal)}
-          icon={Landmark}
+          label={translate("المدفوعات المستلمة هذا الشهر")}
+          value={dt(d.monthPaid)}
+          icon={Wallet}
           tone="leaf"
+        />
+        <Kpi
+          label={translate("مبلغ الديون هذا الشهر")}
+          value={dt(m.creditsMois)}
+          icon={CreditCard}
+          tone="warning"
         />
         <Kpi
           label={translate("إجمالي الديون")}
           value={dt(d.creditTotal)}
-          hint={`${d.openCredits.length} ${translate("ديون مفتوحة")}`}
           icon={CreditCard}
           tone="destructive"
         />
-      </div>
-
-      {/* tous les montants, calculés automatiquement */}
-      <div className="grid gap-4 md:grid-cols-3">
-        <Panel title={translate("المبيعات")}>
-          <Ligne label="مبيعات اليوم" v={m.ventesJour} />
-          <Ligne label="مبيعات الشهر" v={d.monthSales} />
-          <Ligne label="مبيعات السنة" v={m.ventesAnnee} />
-          <Ligne label="ديون جديدة هذا الشهر" v={m.creditsMois} tone="warning" />
-        </Panel>
-        <Panel title={translate("المقبوض والصندوق")}>
-          <Ligne label="المقبوض اليوم" v={m.encaisseJour} />
-          <Ligne label="نقداً هذا الشهر" v={m.especesMois} />
-          <Ligne label="شيكات هذا الشهر" v={m.chequesMois} />
-          <Ligne label="المقبوض هذه السنة" v={m.encaisseAnnee} />
-          <Ligne label="مداخيل الصندوق هذا الشهر" v={m.entreesCaisseMois} tone="leaf" />
-          <Ligne label="مصاريف الصندوق هذا الشهر" v={m.sortiesCaisseMois} tone="destructive" />
-          <Ligne label="رصيد الصندوق المالي" v={d.cashBal} fort />
-        </Panel>
-        <Panel title={translate("الديون")}>
-          <Ligne label="ديون العملاء" v={m.dettesClients} />
-          <Ligne label="ديون الأسواق" v={m.dettesMarches} />
-          <Ligne label="ديون متأخرة" v={m.retard} tone="destructive" />
-          <Ligne label="إجمالي الديون" v={d.creditTotal} fort tone="destructive" />
-        </Panel>
+        <Kpi
+          label={translate("الديون المفتوحة")}
+          value={num(d.openCredits.length)}
+          icon={FileWarning}
+          tone="destructive"
+        />
+        <Kpi label={translate("الصناديق لدى العملاء")} value={num(d.pack)} icon={Package} />
+        <Kpi label={translate("عدد العملاء")} value={num(m.nbClients)} icon={Users} />
       </div>
 
       {/* graphiques */}
@@ -310,45 +305,6 @@ function Dashboard() {
           </div>
         </Panel>
       </div>
-    </div>
-  );
-}
-
-/** Une ligne « libellé … montant » lisible */
-function Ligne({
-  label,
-  v,
-  fort = false,
-  tone,
-}: {
-  label: string;
-  v: number;
-  fort?: boolean;
-  tone?: "leaf" | "warning" | "destructive";
-}) {
-  useLanguage();
-  const couleur =
-    tone === "destructive"
-      ? "text-destructive"
-      : tone === "warning"
-        ? "text-warning-foreground"
-        : tone === "leaf"
-          ? "text-primary"
-          : "";
-  return (
-    <div
-      className={
-        fort
-          ? "mt-1 flex items-baseline justify-between gap-3 rounded-lg bg-muted/60 px-2 py-2"
-          : "flex items-baseline justify-between gap-3 border-b px-2 py-2 last:border-0"
-      }
-    >
-      <span className={fort ? "text-sm font-semibold" : "text-sm text-muted-foreground"}>
-        {translate(label)}
-      </span>
-      <span className={`tabular-nums ${fort ? "text-lg font-bold" : "font-semibold"} ${couleur}`}>
-        {dt(v)}
-      </span>
     </div>
   );
 }

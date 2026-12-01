@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildSeed } from "@/mock/seed";
 import { addCreditPayment, stockOf } from "@/services/ops";
 import {
+  bilanJournee,
   boxesInDepot,
   boxesOnRoad,
   clientHistory,
@@ -423,5 +424,47 @@ describe("clôture : retour au stock existant et des caisses au dépôt", () => 
     expect(h.achats).toBeCloseTo(avant.achats + 30);
     expect(h.paye).toBeCloseTo(avant.paye + 10);
     expect(h.dette).toBeCloseTo(avant.dette + 20);
+  });
+});
+
+describe("bilan de la journée : reste du camion et caisses", () => {
+  it("note le reste avant clôture puis ce qui est retourné au stock et au dépôt", () => {
+    const { s, p } = setup();
+    const typeId = s.packagingTypes[0]!.id;
+    let n = createMarketSale(
+      s,
+      {
+        tripId: "trip_t",
+        clientId: s.clients[0]!.id,
+        items: [{ productId: p.id, quantity: 30, unitPrice: 2 }],
+        boxes: [{ typeId, quantity: 4 }],
+        paid: 20,
+        method: "ESPECES",
+        notes: "",
+      },
+      "u",
+      D,
+    );
+    let b = bilanJournee(n, n.marketTrips[0]!);
+    expect(b.produits[0]).toMatchObject({ charge: 100, vendu: 30, reste: 70, retourne: null });
+    expect(b.caisses[0]).toMatchObject({ charge: 10, donne: 4, reste: 6, rendu: null });
+    expect(b.credit).toBe(40);
+    n = closeMarketTrip(
+      n,
+      {
+        tripId: "trip_t",
+        returns: [],
+        boxesReturned: [],
+        cashCounted: 20,
+        chequesCounted: 0,
+        notes: "",
+      },
+      "u",
+      D,
+    );
+    b = bilanJournee(n, n.marketTrips[0]!);
+    expect(b.produits[0]!.retourne).toBe(70);
+    expect(b.caisses[0]).toMatchObject({ rendu: 6, manquant: 0 });
+    expect(boxesOnRoad(n, typeId).total).toBe(0);
   });
 });

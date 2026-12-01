@@ -1095,4 +1095,11 @@ export const translations: Record<string, string> = {
   "إلغاء التعديل (حساب تلقائي)": "Annuler la correction (calcul automatique)",
   "تسجيل نقص أو تلف": "Signaler un manque ou une perte",
   "طباعة كل الديون": "Imprimer tous les crédits",
+  "عدد المبيعات هذا الشهر": "Nombre de ventes ce mois",
+  "مبلغ الديون هذا الشهر": "Montant des crédits ce mois",
+  "عدد العملاء": "Nombre de clients",
+  "ما عاد إلى المخزون": "Retourné au stock",
+  "ما بقي في الشاحنة": "Reste dans le camion",
+  "عادت إلى المستودع": "Rendues au dépôt",
+  مفقودة: "Manquantes",
 };

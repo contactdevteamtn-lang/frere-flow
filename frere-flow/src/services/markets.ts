@@ -567,7 +567,37 @@ export function bilanJournee(s: AppState, trip: MarketTrip) {
     const r = parFrigo.get(ret.frigoId);
     if (r) r.retour = round(r.retour + ret.quantity);
   }
+  // reste du camion par produit : avant clôture = à retourner ; après = réellement retourné au frigo
+  const produits = [...bal.entries()].map(([productId, x]) => ({
+    productId,
+    charge: x.loaded,
+    vendu: x.sold,
+    reste: x.remaining,
+    retourne: trip.closing
+      ? round(
+          trip.closing.returns
+            .filter((r) => r.productId === productId)
+            .reduce((a, r) => a + r.quantity, 0),
+        )
+      : null,
+  }));
+  // caisses : chargées, données aux clients, restées dans le camion, rendues au dépôt, manquantes
+  const caisses = [...tripBoxBalance(s, trip).entries()].map(([typeId, x]) => {
+    const rendu = trip.closing
+      ? (trip.closing.boxesReturned.find((b) => b.typeId === typeId)?.quantity ?? 0)
+      : null;
+    return {
+      typeId,
+      charge: x.loaded,
+      donne: x.given,
+      reste: x.remaining,
+      rendu,
+      manquant: rendu === null ? 0 : Math.max(x.remaining - rendu, 0),
+    };
+  });
   return {
+    produits,
+    caisses,
     parFrigo: [...parFrigo.entries()].map(([frigoId, v]) => ({ frigoId, ...v })),
     ventes: totals.total,
     encaisse: totals.paid,
