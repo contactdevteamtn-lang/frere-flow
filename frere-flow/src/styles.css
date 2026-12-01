@@ -161,6 +161,8 @@
   }
   body.impression-facture .zone-impression {
     display: block;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
     position: absolute;
     inset: 0;
     padding: 1.2cm;

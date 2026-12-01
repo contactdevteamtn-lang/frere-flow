@@ -1102,4 +1102,10 @@ export const translations: Record<string, string> = {
   "ما بقي في الشاحنة": "Reste dans le camion",
   "عادت إلى المستودع": "Rendues au dépôt",
   مفقودة: "Manquantes",
+  "كشف حساب العميل": "Relevé de compte client",
+  "تاريخ الطباعة": "Date d'impression",
+  "المتبقي للدفع": "Reste à payer",
+  "مبلغ الشراء": "Montant de l'achat",
+  "مدفوع عند الشراء": "Payé à l'achat",
+  "مبلغ الدين": "Montant du crédit",
 };
