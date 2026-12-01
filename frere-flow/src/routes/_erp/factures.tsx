@@ -570,61 +570,108 @@ function FactureImprimable({ facture, onDone }: { facture: Invoice; onDone: () =
       document.title = titreAvant;
     };
   }, [onDone]); // eslint-disable-line react-hooks/exhaustive-deps
+  const cel = "border border-[#999] px-3 py-1.5";
+  const quantite = items.reduce((a, i) => a + i.quantity, 0);
   return (
-    <div className="zone-impression text-sm text-black">
-      <div className="mb-4 flex items-start justify-between border-b pb-3">
-        <div>
-          <p>{translate(state.frigos.find((x) => x.id === vente?.frigoId)?.name ?? "")}</p>
-        </div>
-        <div className="text-end">
-          <p className="text-lg font-bold">
-            {translate("الفاتورة")} {facture.number}
-          </p>
-          <p>{dateFr(facture.date)}</p>
-          <p>{translate(STATUT[facture.status])}</p>
-        </div>
+    <div className="zone-impression text-[12.5px] leading-snug text-black">
+      {/* en-tête : « FACTURE » à gauche, numéro / date / statut à droite (aucun nom de société) */}
+      <div className="flex items-start justify-between">
+        <p className="text-[28px] font-bold uppercase tracking-[0.2em]">{translate("الفاتورة")}</p>
+        <table className="border-collapse text-[12px]">
+          <tbody>
+            <Info label="رقم الفاتورة" valeur={facture.number} />
+            <Info label="التاريخ" valeur={dateFr(facture.date)} />
+            {vente && <Info label="عملية بيع" valeur={vente.number} />}
+            <Info label="الحالة" valeur={translate(STATUT[facture.status])} />
+          </tbody>
+        </table>
       </div>
-      <p className="mb-3">
-        <b>{translate("العميل")} :</b> {translate(client?.name ?? "")} {client?.phone ?? ""}
-      </p>
+      <hr className="my-4 border-t-2 border-black" />
+
+      {/* client */}
+      <div className="mb-5">
+        <p className="text-[11px] font-semibold uppercase text-[#555]">{translate("العميل")}</p>
+        <p className="text-[15px] font-bold">{translate(client?.name ?? "")}</p>
+        {client?.phone && (
+          <p dir="ltr" className="text-start">
+            {client.phone}
+          </p>
+        )}
+        {client?.address && <p>{translate(client.address)}</p>}
+      </div>
+
+      {/* lignes */}
       <table className="w-full border-collapse">
         <thead>
-          <tr className="border-b">
-            <th className="p-1 text-start">{translate("المنتج")}</th>
-            <th className="p-1 text-end">{translate("الكمية")}</th>
-            <th className="p-1 text-end">{translate("سعر الوحدة")}</th>
-            <th className="p-1 text-end">{translate("المجموع")}</th>
+          <tr className="bg-[#eee]">
+            <th className={`${cel} w-10 text-center`}>#</th>
+            <th className={`${cel} text-start`}>{translate("المنتج")}</th>
+            <th className={`${cel} w-28 text-end`}>{translate("الكمية")}</th>
+            <th className={`${cel} w-32 text-end`}>{translate("سعر الوحدة")}</th>
+            <th className={`${cel} w-36 text-end`}>{translate("المبلغ")}</th>
           </tr>
         </thead>
         <tbody>
-          {items.map((i) => (
-            <tr key={i.id} className="border-b">
-              <td className="p-1">{translate(L.product.get(i.productId)?.name ?? "")}</td>
-              <td className="p-1 text-end">
+          {items.map((i, n) => (
+            <tr key={i.id}>
+              <td className={`${cel} text-center`}>{n + 1}</td>
+              <td className={cel}>{translate(L.product.get(i.productId)?.name ?? "")}</td>
+              <td className={`${cel} text-end`}>
                 {i.quantity} {translate(L.product.get(i.productId)?.unit ?? "")}
               </td>
-              <td className="p-1 text-end">{dt(i.unitPrice)}</td>
-              <td className="p-1 text-end">{dt(i.total)}</td>
+              <td className={`${cel} text-end`}>{dt(i.unitPrice)}</td>
+              <td className={`${cel} text-end`}>{dt(i.total)}</td>
             </tr>
           ))}
         </tbody>
       </table>
-      <div className="ms-auto mt-3 w-64 space-y-1">
-        <div className="flex justify-between font-bold">
-          <span>{translate("الإجمالي")}</span>
-          <span>{dt(facture.amount)}</span>
-        </div>
-        <div className="flex justify-between">
-          <span>{translate("المدفوع")}</span>
-          <span>{dt(vente?.paidAmount ?? 0)}</span>
-        </div>
-        <div className="flex justify-between">
-          <span>{translate("المتبقي")}</span>
-          <span>{dt(vente?.remainingAmount ?? 0)}</span>
+
+      {/* totaux */}
+      <div className="mt-4 flex items-start justify-between gap-6">
+        <p className="text-[11px] text-[#555]">
+          {translate("عدد المنتجات")} : {items.length} · {translate("الكمية")} : {quantite}
+        </p>
+        <table className="w-72 border-collapse">
+          <tbody>
+            <tr>
+              <td className="px-3 py-1">{translate("الإجمالي")}</td>
+              <td className="px-3 py-1 text-end">{dt(facture.amount)}</td>
+            </tr>
+            <tr>
+              <td className="px-3 py-1">{translate("المدفوع")}</td>
+              <td className="px-3 py-1 text-end">{dt(vente?.paidAmount ?? 0)}</td>
+            </tr>
+            <tr className="border-y-2 border-black text-[14px] font-bold">
+              <td className="px-3 py-2">{translate("المتبقي للدفع")}</td>
+              <td className="px-3 py-2 text-end">{dt(vente?.remainingAmount ?? 0)}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      {facture.notes && (
+        <p className="mt-6 border-s-2 border-[#999] ps-3 text-[11px] text-[#444]">
+          {facture.notes}
+        </p>
+      )}
+
+      {/* signature */}
+      <div className="mt-14 flex justify-end">
+        <div className="w-60 text-center text-[11px]">
+          <p className="mb-12">{translate("إمضاء العميل")}</p>
+          <p className="border-t border-black" />
         </div>
       </div>
-      {facture.notes && <p className="mt-4 text-xs">{facture.notes}</p>}
     </div>
+  );
+}
+
+function Info({ label, valeur }: { label: string; valeur: string }) {
+  return (
+    <tr>
+      <td className="py-0.5 pe-4 text-[#555]">{translate(label)}</td>
+      <td className="py-0.5 text-end font-semibold">{valeur}</td>
+    </tr>
   );
 }
 const STATUT: Record<InvoiceStatus, string> = {

@@ -1112,4 +1112,5 @@ export const translations: Record<string, string> = {
   الملخص: "Récapitulatif",
   "مجموع الديون": "Total des crédits",
   "مجموع المدفوع": "Total versé",
+  "عدد المنتجات": "Nombre de produits",
 };
