@@ -98,15 +98,8 @@ function Marches() {
           </TabsTrigger>
         </TabsList>
         <TabsContent value="analytics">
-          {/* tableau de bord du marché, et à côté le calendrier des crédits des clients du marché */}
-          <div className="grid gap-4 xl:grid-cols-3">
-            <div className="min-w-0 xl:col-span-2">
-              <MarketAnalytics />
-            </div>
-            <div className="min-w-0">
-              <CalendrierMarche />
-            </div>
-          </div>
+          {/* tableau de bord du marché ; le calendrier des crédits à côté des dettes */}
+          <MarketAnalytics aside={<CalendrierMarche />} />
         </TabsContent>
         <TabsContent value="credits">
           <MarketCredits />

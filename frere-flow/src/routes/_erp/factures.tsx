@@ -56,7 +56,15 @@ function Factures() {
   const [compact, setCompact] = useState(false);
   const gerer = can("ventes") && !readOnly;
 
-  const toutes = (state.invoices ?? []).filter((f) => inScope(f.teamId));
+  // factures des clients de l’application ou des clients des marchés : jamais mélangées
+  const [genre, setGenre] = useState<"clients" | "marches">("clients");
+  const deMarche = (f: Invoice) => {
+    const v = L.sale.get(f.saleId);
+    return !!v?.marketTripId || !!L.client.get(f.clientId)?.marketId;
+  };
+  const toutes = (state.invoices ?? []).filter(
+    (f) => inScope(f.teamId) && deMarche(f) === (genre === "marches"),
+  );
   const lignes = toutes.filter((f) => filtre === "all" || f.status === filtre);
   const compte = (st: InvoiceStatus) => toutes.filter((f) => f.status === st).length;
   const montant = (st: InvoiceStatus) =>
@@ -115,6 +123,15 @@ function Factures() {
           }
           filters={
             <>
+              <NativeSelect
+                className="sm:w-44"
+                aria-label={translate("النوع")}
+                value={genre}
+                onChange={(e) => setGenre(e.target.value as "clients" | "marches")}
+              >
+                <option value="clients">{translate("عملاء التطبيق")}</option>
+                <option value="marches">{translate("عملاء الأسواق")}</option>
+              </NativeSelect>
               <FiltreFrigo value={frigo} onChange={setFrigo} />
               <NativeSelect
                 className="sm:w-44"

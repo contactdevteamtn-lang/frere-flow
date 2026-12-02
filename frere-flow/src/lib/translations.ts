@@ -1113,4 +1113,12 @@ export const translations: Record<string, string> = {
   "مجموع الديون": "Total des crédits",
   "مجموع المدفوع": "Total versé",
   "عدد المنتجات": "Nombre de produits",
+  "عنوان عميل التطبيق لا يذكر السوق: عملاء الأسواق يُضافون من قسم الأسواق":
+    "L'adresse d'un client de l'application ne mentionne pas de marché : les clients des marchés s'ajoutent dans la section Marchés",
+  "عملاء التطبيق": "Clients de l'application",
+  "عملاء الأسواق": "Clients des marchés",
+  "مقارنة المبيعات بين غرف التبريد": "Comparaison des ventes entre frigos",
+  "أيام السوق الجارية": "Journées de marché en cours",
+  "لا توجد أسواق جارية": "Aucune journée de marché en cours",
+  "نهج ابن خلدون، تونس": "Rue Ibn Khaldoun, Tunis",
 };

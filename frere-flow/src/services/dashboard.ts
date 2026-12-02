@@ -78,6 +78,27 @@ export function buildDashboardData(
     const item = monthly[payment.paymentDate.slice(0, 7)];
     if (item) item.paiements += payment.amount;
   });
+  // ventes par frigo et par mois (comparaison Frigo Fawzi / Frigo Houssem)
+  const parFrigo: Record<string, Record<string, number | string>> = {};
+  for (const [key, m] of Object.entries(monthly))
+    parFrigo[key] = {
+      mois: m.mois,
+      ...Object.fromEntries(state.frigos.map((f) => [f.id, 0])),
+    };
+  sales.forEach((sale) => {
+    const item = parFrigo[sale.saleDate.slice(0, 7)];
+    if (item && sale.frigoId in item)
+      item[sale.frigoId] =
+        Math.round(((item[sale.frigoId] as number) + sale.totalAmount) * 1000) / 1000;
+  });
+  const ventesFrigo = state.frigos.map((f) => ({
+    id: f.id,
+    name: translate(f.name),
+    total:
+      Math.round(
+        sales.filter((x) => x.frigoId === f.id).reduce((a, x) => a + x.totalAmount, 0) * 1000,
+      ) / 1000,
+  }));
   credits.forEach((credit) => {
     const item = monthly[credit.createdAt.slice(0, 7)];
     if (item) item.credits += credit.totalAmount;
@@ -205,6 +226,8 @@ export function buildDashboardData(
   };
 
   return {
+    ventesParFrigo: Object.values(parFrigo),
+    ventesFrigo,
     montants,
     sales,
     openCredits,

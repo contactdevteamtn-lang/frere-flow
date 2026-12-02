@@ -1041,6 +1041,15 @@ const LABEL: Record<Coll, string> = {
 
 export function upsert(prev: AppState, coll: Coll, item: any, userId: ID, date: string): AppState {
   type T = { id: ID };
+  // un client de l’application n’est pas un client de marché : pas de « marché » dans son adresse
+  if (coll === "clients") {
+    const old = item.id ? prev.clients.find((c) => c.id === item.id) : undefined;
+    const marche = item.marketId ?? old?.marketId;
+    if (!marche && /سوق|march[ée]/i.test(String(item.address ?? "")))
+      throw new BusinessError(
+        "عنوان عميل التطبيق لا يذكر السوق: عملاء الأسواق يُضافون من قسم الأسواق",
+      );
+  }
   const s = structuredClone(prev);
   const list = s[coll] as unknown as T[];
   if (item.id) {

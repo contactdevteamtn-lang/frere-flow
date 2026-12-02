@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildSeed } from "@/mock/seed";
-import { addCreditPayment, stockOf } from "@/services/ops";
+import { addCreditPayment, stockOf, upsert } from "@/services/ops";
 import {
   bilanJournee,
   boxesInDepot,
@@ -466,5 +466,17 @@ describe("bilan de la journée : reste du camion et caisses", () => {
     expect(b.produits[0]!.retourne).toBe(70);
     expect(b.caisses[0]).toMatchObject({ rendu: 6, manquant: 0 });
     expect(boxesOnRoad(n, typeId).total).toBe(0);
+  });
+});
+
+describe("clients de l'application et clients des marchés séparés", () => {
+  it("refuse « marché » dans l'adresse d'un client de l'application", () => {
+    const s = buildSeed();
+    const c = s.clients.find((x) => !x.marketId)!;
+    expect(() => upsert(s, "clients", { ...c, address: "سوق الجملة، تونس" }, "u", D)).toThrow();
+    expect(() => upsert(s, "clients", { ...c, address: "Marché de gros" }, "u", D)).toThrow();
+    expect(() =>
+      upsert(s, "clients", { ...c, address: "نهج ابن خلدون، تونس" }, "u", D),
+    ).not.toThrow();
   });
 });

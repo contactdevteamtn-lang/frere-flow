@@ -234,33 +234,82 @@ function Dashboard() {
         </Panel>
       </div>
 
-      <Panel title={translate("المخزون حسب غرفة التبريد (كغ)")}>
-        <div className="h-72">
-          <ResponsiveContainer>
-            <BarChart data={stockParProduit}>
-              <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
-              <XAxis dataKey="name" fontSize={11} stroke="var(--muted-foreground)" interval={0} />
-              <YAxis
-                fontSize={12}
-                stroke="var(--muted-foreground)"
-                tickFormatter={court}
-                width={48}
-              />
-              <Tooltip formatter={kg} />
-              <Legend />
-              {etat.frigos.map((x, i) => (
-                <Bar
-                  key={x.id}
-                  dataKey={x.id}
-                  name={nom(x.name)}
-                  fill={C[i % C.length]}
-                  radius={[4, 4, 0, 0]}
+      <div className="grid gap-4 xl:grid-cols-2">
+        <Panel title={translate("المخزون حسب غرفة التبريد (كغ)")}>
+          <div className="h-72">
+            <ResponsiveContainer>
+              <BarChart data={stockParProduit}>
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+                <XAxis dataKey="name" fontSize={11} stroke="var(--muted-foreground)" interval={0} />
+                <YAxis
+                  fontSize={12}
+                  stroke="var(--muted-foreground)"
+                  tickFormatter={court}
+                  width={48}
                 />
-              ))}
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-      </Panel>
+                <Tooltip formatter={kg} />
+                <Legend />
+                {etat.frigos.map((x, i) => (
+                  <Bar
+                    key={x.id}
+                    dataKey={x.id}
+                    name={nom(x.name)}
+                    fill={C[i % C.length]}
+                    radius={[4, 4, 0, 0]}
+                  />
+                ))}
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </Panel>
+        {/* comparaison des ventes entre les frigos (mêmes couleurs que le stock) */}
+        <Panel title={translate("مقارنة المبيعات بين غرف التبريد")}>
+          <div className="h-60">
+            <ResponsiveContainer>
+              <BarChart data={d.ventesParFrigo}>
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+                <XAxis dataKey="mois" fontSize={12} stroke="var(--muted-foreground)" />
+                <YAxis
+                  fontSize={12}
+                  stroke="var(--muted-foreground)"
+                  tickFormatter={court}
+                  width={48}
+                />
+                <Tooltip formatter={montant} />
+                <Legend />
+                {etat.frigos.map((x, i) => (
+                  <Bar
+                    key={x.id}
+                    dataKey={x.id}
+                    name={nom(x.name)}
+                    fill={C[i % C.length]}
+                    radius={[4, 4, 0, 0]}
+                  />
+                ))}
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+          <div className="mt-2 grid gap-2 text-sm sm:grid-cols-3">
+            {d.ventesFrigo.map((x, i) => (
+              <div key={x.id} className="rounded-lg bg-muted/50 px-3 py-2">
+                <p className="flex items-center gap-2 text-xs text-muted-foreground">
+                  <span className="size-2.5 rounded-full" style={{ background: C[i % C.length] }} />
+                  {x.name}
+                </p>
+                <p className="font-semibold tabular-nums">{dt(x.total)}</p>
+              </div>
+            ))}
+            {d.ventesFrigo.length === 2 && (
+              <div className="rounded-lg bg-muted/50 px-3 py-2">
+                <p className="text-xs text-muted-foreground">{translate("الفرق")}</p>
+                <p className="font-semibold tabular-nums">
+                  {dt(Math.abs(d.ventesFrigo[0]!.total - d.ventesFrigo[1]!.total))}
+                </p>
+              </div>
+            )}
+          </div>
+        </Panel>
+      </div>
 
       <div className="grid gap-4 xl:grid-cols-3">
         <Panel

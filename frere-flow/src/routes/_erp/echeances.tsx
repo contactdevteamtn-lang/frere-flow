@@ -68,6 +68,9 @@ function Deadlines() {
   const [anchor, setAnchor] = useState(new Date());
   const [frigo, setFrigo] = useState("all");
   const [market, setMarket] = useState("all");
+  // clients de l’application et clients des marchés ne sont jamais mélangés
+  const [genre, setGenre] = useState<"clients" | "marches">("clients");
+  const voirMarches = can("marches") && genre === "marches";
   const [status, setStatus] = useState("all");
   const [search, setSearch] = useState("");
   const [dialog, setDialog] = useState<{ credit?: Credit; payment?: boolean } | null>(null);
@@ -88,14 +91,14 @@ function Deadlines() {
     ["PAID", "CANCELLED"].includes(deadlineStatus(state, c, new Date().toISOString())) ||
     !!c.reminderHistory?.some((r) => r.dueDate === c.dueDate);
   const all = state.credits
-    .filter((c) => inScope(c.teamId) && (can("marches") || !isMarketCredit(state, c)))
+    .filter((c) => inScope(c.teamId) && isMarketCredit(state, c) === voirMarches)
     .filter((c) => !readOnly || !coche(c))
     .filter((c) => {
       const src = deadlineSource(state, c);
       const cl = L.client.get(c.clientId);
       return (
         (frigo === "all" || src.frigoIds.includes(frigo)) &&
-        (market === "all" || src.marketId === market) &&
+        (!voirMarches || market === "all" || src.marketId === market) &&
         `${t(cl?.name ?? "")} ${cl?.phone ?? ""} ${cl?.code ?? ""}`
           .toLowerCase()
           .includes(search.trim().toLowerCase())
@@ -150,18 +153,30 @@ function Deadlines() {
             </option>
           ))}
         </NativeSelect>
-        <NativeSelect
-          aria-label={t("السوق")}
-          value={market}
-          onChange={(e) => setMarket(e.target.value)}
-        >
-          <option value="all">{t("كل الأسواق")}</option>
-          {state.markets.map((m) => (
-            <option key={m.id} value={m.id}>
-              {t(m.name)}
-            </option>
-          ))}
-        </NativeSelect>
+        {can("marches") && (
+          <NativeSelect
+            aria-label={t("النوع")}
+            value={genre}
+            onChange={(e) => setGenre(e.target.value as "clients" | "marches")}
+          >
+            <option value="clients">{t("عملاء التطبيق")}</option>
+            <option value="marches">{t("عملاء الأسواق")}</option>
+          </NativeSelect>
+        )}
+        {voirMarches && (
+          <NativeSelect
+            aria-label={t("السوق")}
+            value={market}
+            onChange={(e) => setMarket(e.target.value)}
+          >
+            <option value="all">{t("كل الأسواق")}</option>
+            {state.markets.map((m) => (
+              <option key={m.id} value={m.id}>
+                {t(m.name)}
+              </option>
+            ))}
+          </NativeSelect>
+        )}
         <NativeSelect
           aria-label={t("الحالة")}
           value={status}
